@@ -1,59 +1,44 @@
+# Run Android Lint on every push and pull request.
+
 name: Android Lint
 
-on:
-  push:
-    branches: ["main"]
-  pull_request:
-    branches: ["main"]
+on: [pull_request, push]
+
 permissions:
   contents: read
-
-concurrency:
-  group: android-lint-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   lint:
     name: Android Lint
     runs-on: ubuntu-latest
-    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
       - name: Setup Oracle JDK 27
         uses: actions/setup-java@v6
         with:
           distribution: oracle
           java-version: '27'
           check-latest: true
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
-      - name: Initialize Gradle
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
-
-      # Your app/build.gradle.kts requires keystore.properties
-      # even when running lint. Provide temporary CI-only values
-      # if the real file isn't available.
-      - name: Prepare CI signing configuration
-        shell: bash
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: Prepare signing properties
         run: |
-          if [[ ! -f keystore.properties ]]; then
-            cat > keystore.properties <<'EOF'
-          storeFile=ci-unused-release-key.jks
-          storePassword=unused
-          keyAlias=unused
-          keyPassword=unused
-          EOF
+          if [ ! -f keystore.properties ]; then
+            touch keystore.properties
           fi
-
+          
       - name: Run Android Lint
         run: ./gradlew --no-daemon :app:lintDebug
-
-      - name: Upload Lint Reports
-        if: always()
+      - name: Upload Lint report
         uses: actions/upload-artifact@v7
+        if: always()
         with:
-          name: android-lint-report
-          path: app/build/reports/lint-results-debug.*
-          if-no-files-found: warn
+          name: Android-Lint-Report
+          path: app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
           retention-days: 14
