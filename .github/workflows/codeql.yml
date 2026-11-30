@@ -93,7 +93,7 @@ jobs:
       uses: gradle/actions/setup-gradle@v6
     - name: Build project
       if: matrix.build-mode == 'manual'
-      run: ./gradlew assemble
+      run: ./gradlew --no-daemon --no-build-cache clean assemble --rerun-tasks
 
     - name: Perform CodeQL Analysis
       uses: github/codeql-action/analyze@v4
