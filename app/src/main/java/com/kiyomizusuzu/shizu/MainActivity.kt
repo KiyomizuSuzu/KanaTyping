@@ -1,40 +1,21 @@
 package com.kiyomizusuzu.shizu
 
-import androidx.activity.OnBackPressedCallback
-import androidx.activity.ComponentActivity
+import androidx.activity.*
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import android.R
 import android.content.res.ColorStateList
-import android.graphics.Color
-import android.graphics.Typeface
+import android.graphics.*
 import android.graphics.drawable.GradientDrawable
-import android.os.Bundle
-import android.os.SystemClock
-import android.text.Editable
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.TextWatcher
+import android.os.*
+import android.text.*
 import android.text.style.ForegroundColorSpan
-import android.view.Gravity
-import android.view.View
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.view.inputmethod.BaseInputConnection
-import android.view.inputmethod.InputMethodManager
-import android.widget.Button
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.ProgressBar
-import android.widget.ScrollView
-import android.widget.TextView
-import org.json.JSONArray
-import org.json.JSONException
-import org.json.JSONObject
-import java.text.BreakIterator
-import java.text.Normalizer
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import android.view.*
+import android.view.ViewGroup.LayoutParams.*
+import android.view.inputmethod.*
+import android.widget.*
+import org.json.*
+import java.text.*
+import java.util.*
 
 private object Colors {
     val BACKGROUND = Color.rgb(16, 19, 29)
@@ -360,8 +341,8 @@ class MainActivity : ComponentActivity() {
             addView(highlight("Individual tests", 21f, bold = true).apply { 
                 padDp(top = 28, bottom = 14) 
             })
-            tests.forEachIndexed { i, test ->
-                addView(box {
+            tests.forEachIndexed { 
+                i, test -> addView(box {
                     addView(highlight("TEST ${i + 1}", 12f, Colors.BUTTON, bold = true).apply { 
                         letterSpacing = 0.12f 
                     })
@@ -422,7 +403,8 @@ class MainActivity : ComponentActivity() {
             addView(highlight(date, 13f, Colors.DETAIL).apply {
                 padDp(top = 6, bottom = 8)
             })
-            val summary = "${tests.size} tests  •  ${tests.overallCpm().formatDecimal(0)} CPM  •  " + "${tests.mean { it.accuracy }.formatDecimal(1)}% accuracy"
+            val summary =   "${tests.size} tests  •  ${tests.overallCpm().formatDecimal(0)} CPM  •  " +
+                            "${tests.mean { it.accuracy }.formatDecimal(1)}% accuracy"
             addView(highlight(summary, 13f))
         }
         val header = row {
@@ -501,7 +483,12 @@ class MainActivity : ComponentActivity() {
     }
     private fun dp(value: Int) = (value * resources.displayMetrics.density * UI_SCALE).toInt()
     private fun sp(value: Float) = value * TEXT_SCALE
-    private fun View.padDp(left: Int = 0, top: Int = 0, right: Int = 0, bottom: Int = 0) = setPadding(dp(left), dp(top), dp(right), dp(bottom))
+    private fun View.padDp(
+        left: Int = 0, 
+        top: Int = 0, 
+        right: Int = 0, 
+        bottom: Int = 0
+    ) = setPadding(dp(left), dp(top), dp(right), dp(bottom))
     private fun lp(
         width: Int = MATCH_PARENT,
         height: Int = WRAP_CONTENT,
@@ -659,12 +646,7 @@ private fun Double.formatDecimal(decimals: Int): String {
     return "%.${decimals}f".format(Locale.US, this)
 }
 private fun Exam.toJson(): JSONObject {
-    return JSONObject()
-        .put("sentence", sentence)
-        .put("seconds", seconds)
-        .put("cpm", cpm)
-        .put("accuracy", accuracy)
-        .put("score", score)
+    return JSONObject().put("sentence", sentence).put("seconds", seconds).put("cpm", cpm).put("accuracy", accuracy).put("score", score)
 }
 private fun JSONObject.toFormat() = Exam(
     sentence = getString("sentence"),
