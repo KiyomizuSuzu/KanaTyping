@@ -11,10 +11,18 @@ $RequiredJavaVersion = 27
 $ExpectedSha256 = '4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b'
 $DistributionUrl = "https://services.gradle.org/distributions/gradle-$GradleVersion-bin.zip"
 $AppHome = $PSScriptRoot
-$BootstrapRoot = Join-Path $HOME ".gradle/lumy/distributions"
+$BootstrapRoot = Join-Path $HOME '.gradle/lumy/distributions'
 $GradleHome = Join-Path $BootstrapRoot "gradle-$GradleVersion"
 $DistributionZip = Join-Path $BootstrapRoot "gradle-$GradleVersion-bin.zip"
-$GradleExecutable = Join-Path $GradleHome 'bin/gradle.bat'
+
+if ($IsWindows) {
+    $JavaExecutable = 'java.exe'
+    $GradleExecutable = Join-Path $GradleHome 'bin/gradle.bat'
+}
+else {
+    $JavaExecutable = 'java'
+    $GradleExecutable = Join-Path $GradleHome 'bin/gradle'
+}
 
 # --------------------------------------------------
 # Environment validation
@@ -24,31 +32,40 @@ if ($PSVersionTable.PSVersion.Major -lt 7) {
 }
 
 # --------------------------------------------------
-# Java discovery
+# Java discovery and validation
 # --------------------------------------------------
 if ($env:JAVA_HOME) {
-    $JavaHome = $env:JAVA_HOME
+    $JavaHome = [System.IO.Path]::GetFullPath($env:JAVA_HOME)
+    $JavaExe = Join-Path $JavaHome "bin/$JavaExecutable"
+    if (-not (Test-Path -LiteralPath $JavaExe -PathType Leaf)) {
+        throw "Invalid Java installation: $JavaHome"
+    }
 }
 else {
-    $JavaCommand = Get-Command java.exe -ErrorAction SilentlyContinue
+    $JavaCommandName = if ($IsWindows) { 'java.exe' } else { 'java' }
+    $JavaCommand = Get-Command $JavaCommandName -ErrorAction SilentlyContinue
     if (-not $JavaCommand) {
         throw "Java $RequiredJavaVersion is required. Set JAVA_HOME or add Java to PATH."
     }
     else {
         $JavaExe = $JavaCommand.Source
-        $JavaHome = Split-Path -Parent (Split-Path -Parent $JavaExe)
+        $JavaVersionOutput = & $JavaExe -XshowSettings:properties -version 2>&1 | Out-String
+        if ($LASTEXITCODE -ne 0) {
+            throw "Unable to execute Java:`n$JavaVersionOutput"
+        }
+        elseif ($JavaVersionOutput -match 'java\.home\s*=\s*(.+)') {
+            $JavaHome = [System.IO.Path]::GetFullPath($Matches[1].Trim())
+        }
+        else {
+            throw "Unable to determine JAVA_HOME from Java installation:`n$JavaVersionOutput"
+        }
+        $JavaExe = Join-Path $JavaHome "bin/$JavaExecutable"
+        if (-not (Test-Path -LiteralPath $JavaExe -PathType Leaf)) {
+            throw "Invalid Java installation: $JavaHome"
+        }
     }
 }
-
-$JavaHome = [System.IO.Path]::GetFullPath($JavaHome)
-$JavaExe = Join-Path $JavaHome 'bin/java.exe'
-
-if (-not (Test-Path -LiteralPath $JavaExe -PathType Leaf)) {
-    throw "Invalid Java installation: $JavaHome"
-}
-
 $JavaVersionOutput = & $JavaExe -XshowSettings:properties -version 2>&1 | Out-String
-
 if ($LASTEXITCODE -ne 0) {
     throw "Unable to execute Java:`n$JavaVersionOutput"
 }
@@ -56,9 +73,9 @@ elseif ($JavaVersionOutput -notmatch 'java\.specification\.version\s*=\s*27(?:\s
     throw ("Incorrect Java version.`n" + "Required: Java $RequiredJavaVersion`n" + "Detected:`n$JavaVersionOutput`n" + "Set JAVA_HOME to a valid Java 27 installation.")
 }
 
+$JavaBin = Join-Path $JavaHome 'bin'
 $env:JAVA_HOME = $JavaHome
-$env:PATH = "$(Join-Path $JavaHome 'bin');$env:PATH"
-
+$env:PATH = "$JavaBin$([System.IO.Path]::PathSeparator)$env:PATH"
 Write-Host "JAVA_HOME: $env:JAVA_HOME" -ForegroundColor Green
 
 # --------------------------------------------------
@@ -80,7 +97,10 @@ if (-not (Test-Path -LiteralPath $GradleExecutable -PathType Leaf)) {
         }
         else {
             Write-Host 'Checksum verified.'
-            Move-Item -LiteralPath $DownloadTemp -Destination $DistributionZip -Force
+            Move-Item `
+                -LiteralPath $DownloadTemp `
+                -Destination $DistributionZip `
+                -Force
             Write-Host 'Extracting Gradle distribution...'
             Expand-Archive `
                 -LiteralPath $DistributionZip `
@@ -94,7 +114,7 @@ if (-not (Test-Path -LiteralPath $GradleExecutable -PathType Leaf)) {
     }
 }
 if (-not (Test-Path -LiteralPath $GradleExecutable -PathType Leaf)) {
-    throw 'Gradle executable was not found after extraction.'
+    throw "Gradle executable was not found: $GradleExecutable"
 }
 
 $env:GRADLE_HOME = $GradleHome
@@ -105,7 +125,12 @@ Write-Host "GRADLE_HOME: $GradleHome" -ForegroundColor Green
 # --------------------------------------------------
 Push-Location $AppHome
 try {
-    & $GradleExecutable @GradleArgs
+    if ($IsWindows) {
+        & $GradleExecutable @GradleArgs
+    }
+    else {
+        & sh $GradleExecutable @GradleArgs
+    }
     $ExitCode = $LASTEXITCODE
 }
 finally {
