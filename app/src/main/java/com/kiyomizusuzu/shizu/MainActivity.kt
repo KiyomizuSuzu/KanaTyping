@@ -1,8 +1,10 @@
 package com.kiyomizusuzu.shizu
+import com.kiyomizusuzu.shizu.R
 
 import androidx.activity.*
+import androidx.core.view.*
+import androidx.core.content.edit
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import android.R
 import android.content.res.ColorStateList
 import android.graphics.*
 import android.graphics.drawable.GradientDrawable
@@ -214,10 +216,10 @@ class MainActivity : ComponentActivity() {
         sentenceVisible.text = styled
     }
     private fun refreshOverview() {
-        progressCount.text = "${currentSessionResults.size} / ${answers.size}"
+        progressCount.text = getString(com.kiyomizusuzu.shizu.R.string.progress_count, currentSessionResults.size, answers.size)
         progressBar.progress = currentSessionResults.size
-        avgSpeedView.text = "TOTAL SPEED\n${results.overallCpm().formatDecimal(0)} CPM"
-        avgAccuracyView.text = "TOTAL ACCURACY\n${results.mean { it.accuracy }.formatDecimal(1)}%"
+        avgSpeedView.text = getString(com.kiyomizusuzu.shizu.R.string.total_speed, results.overallCpm().formatDecimal(0))
+        avgAccuracyView.text = getString(com.kiyomizusuzu.shizu.R.string.total_accuracy, results.mean { it.accuracy }.formatDecimal(1))
     }
     private fun showKeyboard() {
         inputPreview.post {
@@ -230,7 +232,7 @@ class MainActivity : ComponentActivity() {
     }
     private fun buildHomeScreen() {
         progressCount = highlight("", 17f, Colors.BUTTON, bold = true)
-        progressBar = ProgressBar(this, null, R.attr.progressBarStyleHorizontal).apply {
+        progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = answers.size
             progressTintList = ColorStateList.valueOf(Colors.BUTTON)
             progressBackgroundTintList = ColorStateList.valueOf(Colors.STAGE)
@@ -414,8 +416,8 @@ class MainActivity : ComponentActivity() {
             addView(titles, lp(width = 0, weight = 1f))
             addView(expand, lp(width = dp(36), height = MATCH_PARENT))
             setOnClickListener {
-                val expanded = details.visibility == View.VISIBLE
-                if (!expanded && details.childCount == 0) {
+                val expanded = details.isVisible
+                if (!expanded && details.isEmpty()) {
                     tests.forEachIndexed { i, test ->
                         details.addView(highlight("TEST ${i + 1}", 12f, Colors.BUTTON, bold = true).apply {
                             padDp(top = 10, bottom = 8)
@@ -445,7 +447,9 @@ class MainActivity : ComponentActivity() {
         val json = JSONArray(results.map { 
             it.toJson() 
         })
-        storehistory.edit().putString(KEY_TESTS, json.toString()).apply()
+        storehistory.edit {
+            putString(KEY_TESTS, json.toString())
+        }
     }
     private fun saveSessions() {
         val json = JSONArray(practise.map { (timestamp, tests) ->
@@ -453,7 +457,9 @@ class MainActivity : ComponentActivity() {
                 it.toJson() 
             }))
         })
-        storehistory.edit().putString(KEY_SESSIONS, json.toString()).apply()
+        storehistory.edit {
+            putString(KEY_SESSIONS, json.toString())
+        }
     }
     private fun loadHistory() {
         try {

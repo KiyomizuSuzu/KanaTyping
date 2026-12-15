@@ -12,6 +12,7 @@ require(keystorePropertiesFile.exists()) {
 keystoreProperties.load(keystorePropertiesFile.inputStream())
 android {
     namespace = "com.kiyomizusuzu.shizu"
+    ndkVersion = "30.0.16248370"
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
@@ -44,8 +45,8 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_27
-        targetCompatibility = JavaVersion.VERSION_27
+        sourceCompatibility = JavaVersion.VERSION_25
+        targetCompatibility = JavaVersion.VERSION_25
     }
     buildFeatures {
         compose = true
@@ -70,7 +71,7 @@ kotlin {
     jvmToolchain(27)
 }
 dependencies {
-    implementation("androidx.core:core-splashscreen:1.2.0")
+    implementation(libs.androidx.core.splashscreen)
     implementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(platform(libs.androidx.compose.bom))
     // Core Android dependencies
